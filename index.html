@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F8F5F0">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="El meu pis">
 <title>El meu pis</title>
 
 <style>
@@ -435,6 +439,20 @@ document.getElementById("add")
 .addEventListener("click",addItem);
 
 render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .catch(error => {
+        console.error(
+          "Error registrant el service worker:",
+          error
+        );
+      });
+  });
+}
+
 </script>
 
 </body>
