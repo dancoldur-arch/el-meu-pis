@@ -1,1 +1,441 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F8F5F0">
+<title>El meu pis</title>
 
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+ background:#F8F5F0;
+ color:#403A35;
+}
+
+header{
+ background:#EFE4D8;
+ padding:28px 20px;
+}
+
+h1{
+ font-family:Georgia,serif;
+ font-size:32px;
+ font-weight:normal;
+ margin:8px 0;
+}
+
+main{
+ padding:18px;
+ padding-bottom:110px;
+ max-width:700px;
+ margin:auto;
+}
+
+.card{
+ background:white;
+ border:1px solid #E8DED2;
+ border-radius:16px;
+ padding:18px;
+ margin-bottom:12px;
+}
+
+button,input,select{
+ font:inherit;
+ border-radius:10px;
+ padding:11px;
+ border:1px solid #D8CABC;
+}
+
+button{
+ background:white;
+ cursor:pointer;
+}
+
+.primary{
+ background:#B47D59;
+ color:white;
+ border-color:#B47D59;
+}
+
+nav{
+ position:fixed;
+ bottom:0;
+ left:0;
+ width:100%;
+ background:white;
+ display:flex;
+ justify-content:space-around;
+ padding:12px 4px;
+ padding-bottom:calc(12px + env(safe-area-inset-bottom));
+ border-top:1px solid #E8DED2;
+}
+
+nav button{
+ border:none;
+ background:none;
+ font-size:13px;
+}
+
+nav button.active{
+ color:#A56E4A;
+ font-weight:bold;
+}
+
+.row{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ margin-top:12px;
+}
+
+.controls{
+ display:flex;
+ align-items:center;
+ gap:8px;
+}
+
+.controls button{
+ padding:7px 13px;
+}
+
+.muted{
+ color:#796E64;
+ font-size:13px;
+}
+
+.hidden{display:none}
+
+input,select{
+ width:100%;
+ margin:5px 0 12px;
+}
+
+#add{
+ position:fixed;
+ bottom:85px;
+ right:20px;
+ width:56px;
+ height:56px;
+ border-radius:50%;
+ font-size:28px;
+ box-shadow:0 4px 15px #0002;
+}
+
+@media(min-width:700px){
+ nav{
+  max-width:700px;
+  left:50%;
+  transform:translateX(-50%);
+ }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="muted">INVENTARI PERSONAL</div>
+<h1>El meu pis</h1>
+<div>Casa · Supermercat · Compres</div>
+</header>
+
+<main id="content"></main>
+
+<button id="add" class="primary">+</button>
+
+<nav>
+<button onclick="navigate('casa',this)" class="active">Casa</button>
+<button onclick="navigate('supermercat',this)">Supermercat</button>
+<button onclick="navigate('compres',this)">Compres</button>
+<button onclick="navigate('mes',this)">Més</button>
+</nav>
+
+<script>
+const KEY="el-meu-pis-data";
+
+let items=[];
+let page="casa";
+
+try{
+ items=JSON.parse(localStorage.getItem(KEY))||[];
+}catch(e){
+ items=[];
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(items));
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[c]);
+}
+
+function navigate(section,button){
+ page=section;
+
+ document.querySelectorAll("nav button")
+ .forEach(b=>b.classList.remove("active"));
+
+ if(button)button.classList.add("active");
+
+ render();
+}
+
+function changeQuantity(id,change){
+ const item=items.find(x=>x.id===id);
+ if(!item)return;
+
+ item.quantity=Math.max(0,item.quantity+change);
+ save();
+ render();
+}
+
+function addItem(){
+ const name=prompt("Nom de l'article:");
+ if(!name||!name.trim())return;
+
+ const type=page==="supermercat"
+  ?"supermercat":"casa";
+
+ const room=type==="casa"
+  ?prompt("Habitació:","Cuina")||"General"
+  :"Cuina";
+
+ items.push({
+  id:Date.now().toString()+Math.random(),
+  name:name.trim(),
+  type:type,
+  room:room,
+  quantity:0,
+  target:1
+ });
+
+ save();
+ render();
+}
+
+function editItem(id){
+ const item=items.find(x=>x.id===id);
+ if(!item)return;
+
+ const name=prompt("Nom:",item.name);
+ if(name===null||!name.trim())return;
+
+ const target=prompt(
+  "Quantitat desitjada:",
+  item.target
+ );
+
+ if(target===null)return;
+
+ const n=Number(target);
+
+ if(!Number.isInteger(n)||n<0||n>99999){
+  alert("Introdueix una quantitat vàlida.");
+  return;
+ }
+
+ item.name=name.trim();
+ item.target=n;
+
+ save();
+ render();
+}
+
+function removeItem(id){
+ if(!confirm("Eliminar aquest article?"))return;
+
+ items=items.filter(x=>x.id!==id);
+ save();
+ render();
+}
+
+function renderItems(list){
+ if(!list.length){
+  return '<div class="card muted">Encara no hi ha articles.</div>';
+ }
+
+ return list.map(item=>{
+  const missing=Math.max(0,item.target-item.quantity);
+
+  return `
+  <div class="card">
+   <strong>${escapeHTML(item.name)}</strong>
+   <div class="muted">${escapeHTML(item.room)}</div>
+
+   <div class="row">
+    <div>
+     Tinc ${item.quantity} / ${item.target}
+     <div class="muted">
+      ${missing===0
+       ?"Quantitat completa"
+       :"En falten "+missing}
+     </div>
+    </div>
+
+    <div class="controls">
+     <button onclick="changeQuantity('${item.id}',-1)">−</button>
+     <button onclick="changeQuantity('${item.id}',1)">+</button>
+    </div>
+   </div>
+
+   <div class="row">
+    <button onclick="editItem('${item.id}')">Editar</button>
+    <button onclick="removeItem('${item.id}')">Eliminar</button>
+   </div>
+  </div>`;
+ }).join("");
+}
+
+function render(){
+ const content=document.getElementById("content");
+
+ if(page==="casa"){
+  const active=items.filter(x=>
+   x.type==="casa"&&x.quantity<x.target
+  );
+
+  const archived=items.filter(x=>
+   x.type==="casa"&&x.quantity>=x.target
+  );
+
+  content.innerHTML=`
+   <h2>La meva casa</h2>
+   <div class="card">
+    <strong>${active.length}</strong> articles pendents
+    <br>
+    <span class="muted">
+     ${archived.length} articles completats
+    </span>
+   </div>
+
+   <h3>Equipament pendent</h3>
+   ${renderItems(active)}
+
+   <h3>Arxivats</h3>
+   ${renderItems(archived)}
+  `;
+ }
+
+ if(page==="supermercat"){
+  const list=items.filter(x=>x.type==="supermercat");
+
+  content.innerHTML=`
+   <h2>Supermercat</h2>
+   <p class="muted">
+    Els aliments es mantenen a l'inventari
+    encara que tinguis l'estoc complet.
+   </p>
+   ${renderItems(list)}
+  `;
+ }
+
+ if(page==="compres"){
+  const pending=items.filter(x=>x.quantity<x.target);
+
+  content.innerHTML=`
+   <h2>Llista de compra</h2>
+   ${renderItems(pending)}
+   <button class="primary" onclick="copyList()">
+    Copiar llista
+   </button>
+  `;
+ }
+
+ if(page==="mes"){
+  content.innerHTML=`
+   <h2>Més opcions</h2>
+
+   <div class="card">
+    <button onclick="exportData()">
+     Exportar inventari JSON
+    </button>
+   </div>
+
+   <div class="card">
+    <button onclick="shareCopilot()">
+     Compartir amb Copilot
+    </button>
+   </div>
+  `;
+ }
+}
+
+function shoppingText(){
+ return items
+ .filter(x=>x.quantity<x.target)
+ .map(x=>
+  x.name+": "+(x.target-x.quantity)+" unitats"
+ )
+ .join("\\n");
+}
+
+async function copyList(){
+ try{
+  await navigator.clipboard.writeText(shoppingText());
+  alert("Llista copiada.");
+ }catch(e){
+  alert("No s'ha pogut copiar la llista.");
+ }
+}
+
+function downloadFile(name,text,type){
+ const blob=new Blob([text],{type:type});
+ const url=URL.createObjectURL(blob);
+
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function exportData(){
+ downloadFile(
+  "inventari-pis.json",
+  JSON.stringify(items,null,2),
+  "application/json"
+ );
+}
+
+async function shareCopilot(){
+ const text="Inventari pendent del meu pis:\\n\\n"
+  +shoppingText();
+
+ try{
+  if(navigator.share){
+   await navigator.share({
+    title:"Inventari del pis",
+    text:text
+   });
+  }else{
+   await navigator.clipboard.writeText(text);
+   alert("Resum copiat. Enganxa'l a Copilot.");
+  }
+ }catch(e){
+  if(e.name!=="AbortError"){
+   alert("No s'ha pogut compartir.");
+  }
+ }
+}
+
+document.getElementById("add")
+.addEventListener("click",addItem);
+
+render();
+</script>
+
+</body>
+</html>
