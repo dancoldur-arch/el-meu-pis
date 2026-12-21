@@ -17,7 +17,9 @@ function show(){
   const extra=PRODUCTS.map(([name,category,target,notes],i)=>({id:'mercadona-inicial-'+i,name,kind:'super',room:'Cuina',category,target,have:0,status:'Pendent',priority:'P2',price:0,notes})).filter(x=>!known.has('super|'+normalize(x.name)));
   if(!extra.length){box.querySelector('#mercadona-status').textContent='Ja tens aquesta llista carregada.';return}
   if(!confirm('Afegir '+extra.length+' productes de Mercadona sense modificar els existents?'))return;
-  try{db.items.push(...extra);localStorage.setItem(KEY,JSON.stringify(db));box.querySelector('#mercadona-status').textContent='Afegits '+extra.length+' productes. Obre Supermercat per veure’ls.';box.querySelector('#mercadona-load').disabled=true}
+  try{db.items.push(...extra);
+localStorage.setItem(KEY, JSON.stringify(db));
+location.reload();}
   catch(e){if(old===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,old);alert('No s’ha pogut desar. Les dades anteriors es conserven.')}
  };
 }
