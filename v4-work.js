@@ -19,5 +19,40 @@ function filter(){const view=$('#view'),d=db();if(!view||!d?.items)return;const 
 function categories(){if(currentTab()!=='casa')return;const view=$('#view'),d=db();if(!view||!d?.items)return;const cards=[...view.querySelectorAll('.item[data-v4id]')];if(!cards.length)return;const buckets=new Map();for(const card of cards){const item=d.items.find(x=>String(x.id)===card.dataset.v4id);if(!item)continue;const cat=item.category?.trim()||'Altres';if(!buckets.has(cat))buckets.set(cat,[]);buckets.get(cat).push(card)}const first=cards[0],parent=first.parentNode;for(const [cat,list] of buckets){const group=document.createElement('details');group.className='v4cat';group.open=groupOpen[cat]!==false;const sum=document.createElement('summary');sum.textContent=cat+' · '+list.length;group.append(sum);for(const card of list)group.append(card);parent.append(group);group.addEventListener('toggle',()=>{groupOpen[cat]=group.open})}}
 function bulkDialog(){const dlg=document.createElement('dialog');dlg.className='v4dialog';dlg.innerHTML=`<h2>Afegir diversos articles</h2><p class="muted">Un article per línia. Pots posar una quantitat al final: «Plats; 6».</p><textarea placeholder="Paella\nCassola\nPlats; 6"></textarea><label>Habitació<select>${rooms.map(r=>`<option>${r}</option>`).join('')}</select></label><label>Categoria<input value="Estris" maxlength="60"></label><footer><button type="button" data-cancel>Cancel·lar</button><button type="button" class="primary" data-save>Afegir articles</button></footer>`;document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-cancel]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove());dlg.querySelector('[data-save]').onclick=()=>{const d=db();if(!d||!Array.isArray(d.items))return alert('No es pot llegir l’inventari');const lines=dlg.querySelector('textarea').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return alert('Escriu algun article');if(lines.length>100)return alert('Màxim 100 articles per operació');const room=dlg.querySelector('select').value,category=dlg.querySelector('input').value.trim()||'Altres',kind=currentTab()==='super'?'super':'home';for(const line of lines){const parts=line.split(';'),name=parts[0].trim(),n=parts[1]?Number(parts[1].trim()):1;if(!name||name.length>120||!Number.isInteger(n)||n<1||n>99999)return alert('Revisa: '+line)}for(const line of lines){const parts=line.split(';');d.items.push({id:'v4'+Date.now()+Math.random().toString(36).slice(2,9),name:parts[0].trim(),kind,room:kind==='super'?'Cuina':room,category,target:parts[1]?Number(parts[1].trim()):1,have:0,status:'Pendent',priority:'P2',price:0,notes:''})}saveDb(d);dlg.close();location.reload()}}
 let busy=false;function enhance(){if(busy)return;busy=true;try{const view=$('#view');if(!view)return;view.querySelector('#v4toolbar')?.remove();view.querySelectorAll('.v4cat').forEach(group=>{group.querySelectorAll('.item').forEach(el=>group.before(el));group.remove()});addToolbar();decorate();categories();filter()}finally{busy=false}}
-const view=$('#view');if(view){const observer=new MutationObserver(m=>{if(busy)return;if(m.every(x=>[...x.addedNodes].every(n=>n.nodeType!==1||n.id==='v4toolbar'||n.classList?.contains('v4cat')||n.classList?.contains('v4fav'))))return;queueMicrotask(enhance)});observer.observe(view,{childList:true,subtree:false});document.querySelectorAll('.bottom button').forEach(b=>b.addEventListener('click',()=>{search='';onlyFav=false;setTimeout(enhance,0)}));enhance()}
+const view = $('#view');
+
+if (view) {
+
+  document.querySelectorAll('.bottom button')
+    .forEach(button => {
+
+      button.addEventListener('click', () => {
+        search = '';
+        onlyFav = false;
+
+        setTimeout(enhance, 50);
+      });
+
+    });
+
+  view.addEventListener('click', event => {
+
+    const button = event.target.closest('button');
+
+    if (!button) return;
+
+    if (
+      button.dataset.room ||
+      button.dataset.plus ||
+      button.dataset.minus ||
+      button.dataset.edit ||
+      button.id === 'archive'
+    ) {
+      setTimeout(enhance, 50);
+    }
+
+  });
+
+  enhance();
+}
 })();
