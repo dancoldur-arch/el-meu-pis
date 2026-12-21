@@ -49,6 +49,12 @@
         return;
       }
       grid.style.display = 'none';
+      
+      // Recuperar la visibilitat dels articles
+      // quan entrem en una habitació.
+view.querySelectorAll('.item, .empty').forEach(el => {
+  el.style.display = '';
+});
       if (title) title.style.display = '';
       if (heading) heading.textContent = currentRoom;
       if (list) list.style.display = 'none';
