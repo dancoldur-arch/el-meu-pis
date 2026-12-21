@@ -205,28 +205,108 @@ function changeQuantity(id,change){
  render();
 }
 
-function addItem(){
- const name=prompt("Nom de l'article:");
- if(!name||!name.trim())return;
+function selectRoom() {
+  return new Promise(resolve => {
 
- const type=page==="supermercat"
-  ?"supermercat":"casa";
+    const rooms = [
+      "Cuina",
+      "Saló-menjador",
+      "Dormitori principal",
+      "Despatx i convidats",
+      "Bany",
+      "Safareig",
+      "Entrada",
+      "General"
+    ];
 
- const room=type==="casa"
-  ?prompt("Habitació:","Cuina")||"General"
-  :"Cuina";
+    const dialog = document.createElement("dialog");
 
- items.push({
-  id:Date.now().toString()+Math.random(),
-  name:name.trim(),
-  type:type,
-  room:room,
-  quantity:0,
-  target:1
- });
+    dialog.innerHTML = `
+      <div style="min-width:260px">
+        <h3>Selecciona l'habitació</h3>
 
- save();
- render();
+        <select id="roomSelection">
+          ${rooms.map(room =>
+            `<option value="${room}">${room}</option>`
+          ).join("")}
+        </select>
+
+        <div style="
+          display:flex;
+          justify-content:flex-end;
+          gap:10px;
+          margin-top:16px;
+        ">
+          <button id="cancelRoom">
+            Cancel·lar
+          </button>
+
+          <button id="confirmRoom" class="primary">
+            Continuar
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(dialog);
+    dialog.showModal();
+
+    function finish(value) {
+      dialog.close();
+      dialog.remove();
+      resolve(value);
+    }
+
+    dialog.querySelector("#confirmRoom")
+      .addEventListener("click", () => {
+        finish(
+          dialog.querySelector("#roomSelection").value
+        );
+      });
+
+    dialog.querySelector("#cancelRoom")
+      .addEventListener("click", () => {
+        finish(null);
+      });
+
+    dialog.addEventListener("cancel", event => {
+      event.preventDefault();
+      finish(null);
+    });
+  });
+}
+
+
+async function addItem() {
+
+  const name = prompt("Nom de l'article:");
+
+  if (!name || !name.trim()) return;
+
+  const type = page === "supermercat"
+    ? "supermercat"
+    : "casa";
+
+  let room;
+
+  if (type === "supermercat") {
+    room = "Cuina";
+  } else {
+    room = await selectRoom();
+    if (!room) return;
+  }
+
+  items.push({
+    id: Date.now().toString() + Math.random(),
+    name: name.trim(),
+    type: type,
+    room: room,
+    quantity: 0,
+    target: 1
+  });
+
+  save();
+  render();
 }
 
 function editItem(id){
