@@ -1,4 +1,4 @@
-const CACHE_NAME = 'el-meu-pis-v5';
+const CACHE_NAME = 'el-meu-pis-v6';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg','./navigation-iphone.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
