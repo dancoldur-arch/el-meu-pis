@@ -1,4 +1,4 @@
-const CACHE_NAME = "el-meu-pis-v1";
+const CACHE_NAME = "el-meu-pis-v2";
 
 const FILES_TO_CACHE = [
   "./",
