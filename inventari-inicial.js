@@ -22,7 +22,9 @@ function showButton(){
   if(!confirm('Afegir '+incoming.length+' articles a l’inventari? No s’eliminarà cap article existent.'))return;
   const backup=localStorage.getItem(KEY);
   try{
-   data.items.push(...incoming);localStorage.setItem(KEY,JSON.stringify(data));
+   data.items.push(...incoming);
+   localStorage.setItem(KEY, JSON.stringify(data));
+   location.reload();
    box.querySelector('#starter-result').textContent='S’han afegit '+incoming.length+' articles. Torna a Casa per consultar-los.';
    box.querySelector('#starter-load').disabled=true;
   }catch(e){if(backup===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,backup);alert('No s’ha pogut guardar l’inventari. No s’han modificat les dades anteriors.');}
